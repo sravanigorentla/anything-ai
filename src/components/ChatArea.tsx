@@ -6,15 +6,30 @@ import remarkGfm from "remark-gfm";
 import clsx from "clsx";
 import { motion } from "framer-motion";
 
+interface Attachment {
+  filename: string;
+  mimeType: string;
+  data?: string;
+}
+
+interface Message {
+  _id?: string;
+  role: "user" | "model";
+  content: string;
+  attachments?: Attachment[];
+  timestamp?: string;
+}
+
 interface ChatAreaProps {
   chatId?: string;
   onChatUpdated: () => void;
   toggleSidebar: () => void;
+  onNavigateToChat?: (chatId: string) => void;
 }
 
-export default function ChatArea({ chatId, onChatUpdated, toggleSidebar }: ChatAreaProps) {
+export default function ChatArea({ chatId, onChatUpdated, toggleSidebar, onNavigateToChat }: ChatAreaProps) {
   const { token } = useAuth();
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
@@ -99,6 +114,9 @@ export default function ChatArea({ chatId, onChatUpdated, toggleSidebar }: ChatA
         if (res.ok) {
           const newChat = await res.json();
           onChatUpdated();
+          if (onNavigateToChat) {
+            onNavigateToChat(newChat._id);
+          }
           // We can't immediately navigate and send, so we'll just send to the new chat
           sendMessage(newChat._id);
         }
@@ -121,7 +139,7 @@ export default function ChatArea({ chatId, onChatUpdated, toggleSidebar }: ChatA
     setError(null);
 
     // Optimistically add user message
-    const tempMessage = {
+    const tempMessage: Message = {
       _id: Date.now().toString(),
       role: "user",
       content: messageContent,
@@ -235,7 +253,7 @@ export default function ChatArea({ chatId, onChatUpdated, toggleSidebar }: ChatA
                 )}>
                   {msg.attachments && msg.attachments.length > 0 && (
                     <div className="flex flex-wrap gap-2 mb-2">
-                      {msg.attachments.map((att: any, i: number) => (
+                      {msg.attachments?.map((att: Attachment, i: number) => (
                         <div key={i} className="flex items-center gap-1.5 bg-black/20 px-2 py-1 rounded text-xs">
                           <FileText className="w-3 h-3" />
                           <span className="truncate max-w-[150px]">{att.filename}</span>

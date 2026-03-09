@@ -1,17 +1,41 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import rateLimit from "express-rate-limit";
 import { User } from "../models/User.js";
 import { authMiddleware, AuthRequest } from "../middleware/auth.js";
+import { JWT_SECRET } from "../config.js";
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || "fallback_secret_for_development";
 
-router.post("/register", async (req, res) => {
+// Rate limiter: max 10 auth attempts per IP per 15 minutes
+const authRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many requests. Please try again later." },
+});
+
+router.post("/register", authRateLimit, async (req, res) => {
   try {
     const { name, email, password } = req.body;
-    
-    let user = await User.findOne({ email });
+
+    if (!name || typeof name !== "string" || name.trim() === "") {
+      return res.status(400).json({ error: "Name is required" });
+    }
+    if (!email || typeof email !== "string" || email.trim() === "") {
+      return res.status(400).json({ error: "Email is required" });
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      return res.status(400).json({ error: "Invalid email format" });
+    }
+    if (!password || typeof password !== "string" || password.length < 6) {
+      return res.status(400).json({ error: "Password must be at least 6 characters" });
+    }
+
+    let user = await User.findOne({ email: email.trim().toLowerCase() });
     if (user) {
       return res.status(400).json({ error: "User already exists" });
     }
@@ -20,8 +44,8 @@ router.post("/register", async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     user = new User({
-      name,
-      email,
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
       password: hashedPassword,
     });
 
@@ -35,7 +59,7 @@ router.post("/register", async (req, res) => {
   }
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", authRateLimit, async (req, res) => {
   try {
     const { email, password } = req.body;
 

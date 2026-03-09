@@ -4,8 +4,14 @@ import { MessageSquare, Plus, Trash2, LogOut, X, Settings, Bot } from "lucide-re
 import { formatDistanceToNow } from "date-fns";
 import clsx from "clsx";
 
+interface Chat {
+  _id: string;
+  title: string;
+  updatedAt: string;
+}
+
 interface SidebarProps {
-  chats: any[];
+  chats: Chat[];
   currentChatId?: string;
   onNewChat: () => void;
   onDeleteChat: (id: string) => void;
