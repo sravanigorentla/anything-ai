@@ -1,0 +1,5 @@
+{
+  "name": "AnythingAI",
+  "description": "A professional modern AI chatbot web application with authentication, chat history, and document upload.",
+  "requestFramePermissions": ["microphone"]
+}
