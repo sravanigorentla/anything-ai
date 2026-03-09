@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
 const router = express.Router();
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 let aiClient: OpenAI | null = null;
 
@@ -23,7 +23,7 @@ function getAiClient() {
     }
     aiClient = new OpenAI({
       apiKey: apiKey,
-      baseURL: "https://api.xai.com/v1",
+      baseURL: "https://api.x.ai/v1",
     });
   }
   return aiClient;
@@ -81,7 +81,7 @@ router.post("/:id/messages", authMiddleware, upload.array("files"), async (req: 
     const chat = await Chat.findOne({ _id: req.params.id, userId: req.userId });
     if (!chat) return res.status(404).json({ error: "Chat not found" });
 
-    const { content } = req.body;
+    const content: string = req.body.content || "";
     const files = req.files as Express.Multer.File[];
     
     let extractedText = "";
@@ -107,6 +107,12 @@ router.post("/:id/messages", authMiddleware, upload.array("files"), async (req: 
             mimeType: file.mimetype,
             data: "Extracted text included in prompt"
           });
+        } else {
+          attachments.push({
+            filename: file.originalname,
+            mimeType: file.mimetype,
+            data: "Unsupported file format — text could not be extracted"
+          });
         }
       }
     }
@@ -121,7 +127,7 @@ router.post("/:id/messages", authMiddleware, upload.array("files"), async (req: 
     });
 
     // Update title if it's the first message
-    if (chat.messages.length === 1 && chat.title === "New Chat") {
+    if (chat.messages.length === 1 && chat.title === "New Chat" && content.trim()) {
       chat.title = content.substring(0, 30) + (content.length > 30 ? "..." : "");
     }
 

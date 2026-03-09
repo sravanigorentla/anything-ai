@@ -4,11 +4,17 @@ import { useAuth } from "../context/AuthContext";
 import Sidebar from "../components/Sidebar";
 import ChatArea from "../components/ChatArea";
 
+interface Chat {
+  _id: string;
+  title: string;
+  updatedAt: string;
+}
+
 export default function Dashboard() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { token } = useAuth();
-  const [chats, setChats] = useState<any[]>([]);
+  const [chats, setChats] = useState<Chat[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -79,6 +85,7 @@ export default function Dashboard() {
           chatId={id} 
           onChatUpdated={fetchChats}
           toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+          onNavigateToChat={(newId) => navigate(`/chat/${newId}`)}
         />
       </div>
     </div>
